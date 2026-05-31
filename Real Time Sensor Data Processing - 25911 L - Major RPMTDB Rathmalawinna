@@ -1,0 +1,131 @@
+import random
+import math
+import time
+
+# -----------------------------------
+# Configurable Parameters
+# -----------------------------------
+BLOCK_SIZE = int(input("Enter block size: "))
+TOTAL_SAMPLES = 500
+
+# -----------------------------------
+# Sensor Data Generator
+# -----------------------------------
+def sensor_stream(total_samples):
+    for _ in range(total_samples):
+        r = random.random()
+
+        # 5% missing data
+        if r < 0.05:
+            yield None
+
+        # 5% corrupted data
+        elif r < 0.10:
+            yield random.choice([-20, 150, "ERR"])
+
+        # Valid data
+        else:
+            yield random.randint(0, 100)
+
+        # Simulate real-time sensor delay
+        time.sleep(0.01)
+
+# -----------------------------------
+# Statistical Processing Function
+# -----------------------------------
+def process_block(block, block_number):
+
+    valid_samples = []
+    missing_count = 0
+    corrupted_count = 0
+
+    # -----------------------------------
+    # Validate Samples
+    # -----------------------------------
+    for sample in block:
+
+        # Missing sample detection
+        if sample is None:
+            missing_count += 1
+
+        # Corrupted sample detection
+        elif not isinstance(sample, int):
+            corrupted_count += 1
+
+        elif sample < 0 or sample > 100:
+            corrupted_count += 1
+
+        # Valid sample
+        else:
+            valid_samples.append(sample)
+
+    # -----------------------------------
+    # Handle Empty Valid Sample Set
+    # -----------------------------------
+    if len(valid_samples) == 0:
+        print(f"\n------ BLOCK {block_number} RESULT ------")
+        print("No valid samples available in this block")
+        return
+
+    # -----------------------------------
+    # Statistical Calculations
+    # -----------------------------------
+
+    # Maximum value
+    maximum = max(valid_samples)
+
+    # Minimum value
+    minimum = min(valid_samples)
+
+    # Average value
+    mean = sum(valid_samples) / len(valid_samples)
+
+    # Variance calculation
+    variance = sum((x - mean) ** 2 for x in valid_samples) / len(valid_samples)
+
+    # Standard deviation
+    std_dev = math.sqrt(variance)
+
+    # -----------------------------------
+    # Display Results
+    # -----------------------------------
+    print(f"\n------ BLOCK {block_number} RESULT ------")
+
+    print(f"Total Samples : {len(block)} \t Valid Samples : {len(valid_samples)}")
+    print(f"Missing Samples : {missing_count} \t Corrupted Samples : {corrupted_count}")
+    print(f"Maximum Value : {maximum} \t Minimum Value : {minimum}")
+    print(f"Average Value : {mean:.2f} \t Std Deviation : {std_dev:.2f}")
+
+# -----------------------------------
+# Main Real-Time Streaming System
+# -----------------------------------
+def main():
+
+    block = []
+    block_number = 1
+
+    print("\nStarting Real-Time Sensor Processing System...\n")
+
+    # Receive sensor stream sequentially
+    for sample in sensor_stream(TOTAL_SAMPLES):
+
+        block.append(sample)
+
+        # Process block when block size is reached
+        if len(block) == BLOCK_SIZE:
+            process_block(block, block_number)
+            block.clear()
+            block_number += 1
+
+    # -----------------------------------
+    # Process Remaining Samples
+    # -----------------------------------
+    if len(block) > 0:
+        print("\nProcessing Final Incomplete Block...")
+        process_block(block, block_number)
+
+# -----------------------------------
+# Program Entry Point
+# -----------------------------------
+if __name__ == "__main__":
+    main()
